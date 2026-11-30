@@ -44,7 +44,7 @@ nh-rag-api:
   env:
     LLAMAINDEX_OLLAMA_BASE_URL: http://open-webui-ollama:11434
     QDRANT_URL: # system provided
-    BEDROCK_MODEL_ID: global.anthropic.claude-sonnet-4-6
+    BEDROCK_MODEL_ID: global.anthropic.claude-sonnet-5-5
     BEDROCK_MODEL_PROVIDER: anthropic
     EMBEDDINGS_PROVIDER: bedrock
     EMBEDDINGS_DIMENSION: "1024"
@@ -90,7 +90,7 @@ nh-rag-api-v2:
   env:
     LLAMAINDEX_OLLAMA_BASE_URL: http://open-webui-ollama:11434
     QDRANT_URL: # system provided
-    BEDROCK_MODEL_ID: global.anthropic.claude-sonnet-4-6
+    BEDROCK_MODEL_ID: global.anthropic.claude-sonnet-5-5
     BEDROCK_MODEL_PROVIDER: anthropic
     EMBEDDINGS_PROVIDER: bedrock
     EMBEDDINGS_DIMENSION: "1024"
