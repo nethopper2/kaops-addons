@@ -89,10 +89,14 @@ data:
     scores, results) in nh_search_log in the Open WebUI database. Needs an nh-rag-api
     image with nethopper2/nh-rag-embedding#525; older images ignore both variables.
     `default` is not used on retentionDays: it would turn an explicit 0 (keep all) into 30.
+    queryVector / qdrantInfo (replay fields, nethopper2/nh-rag-embedding#528) only act with
+    enabled: true; older images ignore them.
   */}}
   {{- $searchLog := $ragApi.searchLog | default dict }}
   SEARCH_LOG_ENABLED: {{ eq (toString $searchLog.enabled) "true" | quote }}
   SEARCH_LOG_RETENTION_DAYS: {{ ternary 30 $searchLog.retentionDays (kindIs "invalid" $searchLog.retentionDays) | int | quote }}
+  SEARCH_LOG_QUERY_VECTOR: {{ eq (toString $searchLog.queryVector) "true" | quote }}
+  SEARCH_LOG_QDRANT_INFO: {{ eq (toString $searchLog.qdrantInfo) "true" | quote }}
   {{- with (index .Values "nh-rag-api").memory }}
   MEMORY_BACKEND: {{ .backend | quote }}
   MEMORY_INJECT_K: {{ .injectK | quote }}
