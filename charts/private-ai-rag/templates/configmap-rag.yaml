@@ -84,6 +84,15 @@ data:
   {{- $deepOn := and $deepWanted (eq (toString ($ragApi.workspaceSandbox).enabled) "true") }}
   REACT_AGENT_ENABLED: {{ $deepOn | quote }}
   NH_DEEP_EFFORT_ENABLED: {{ $deepOn | quote }}
+  {{- /*
+    Search log (ENG-311): Intel records every vector search (user, query text, filter,
+    scores, results) in nh_search_log in the Open WebUI database. Needs an nh-rag-api
+    image with nethopper2/nh-rag-embedding#525; older images ignore both variables.
+    `default` is not used on retentionDays: it would turn an explicit 0 (keep all) into 30.
+  */}}
+  {{- $searchLog := $ragApi.searchLog | default dict }}
+  SEARCH_LOG_ENABLED: {{ eq (toString $searchLog.enabled) "true" | quote }}
+  SEARCH_LOG_RETENTION_DAYS: {{ ternary 30 $searchLog.retentionDays (kindIs "invalid" $searchLog.retentionDays) | int | quote }}
   {{- with (index .Values "nh-rag-api").memory }}
   MEMORY_BACKEND: {{ .backend | quote }}
   MEMORY_INJECT_K: {{ .injectK | quote }}
