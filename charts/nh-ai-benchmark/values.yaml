@@ -54,4 +54,4 @@ nh-ai-benchmark:
     # Defaults — override in values if needed
     BEDROCK_REGION: "us-east-1"
     BEDROCK_EMBEDDINGS_MODEL: "amazon.titan-embed-text-v2:0"
-    CLAUDE_MODEL_ID: "us.anthropic.claude-sonnet-4-6"
+    CLAUDE_MODEL_ID: "us.anthropic.claude-sonnet-5-5"

@@ -350,7 +350,7 @@ nh-rag-api:
   env:
     LLAMAINDEX_OLLAMA_BASE_URL: http://open-webui-ollama:11434
     QDRANT_URL: # system provided
-    BEDROCK_MODEL_ID: us.anthropic.claude-sonnet-5
+    BEDROCK_MODEL_ID: us.anthropic.claude-sonnet-5-5
     BEDROCK_MODEL_PROVIDER: anthropic
     REDIS_URL: # system provided (Celery broker for the memory worker; see config.yaml)
   # Web search stack, deployed by the private-ai-websearch subchart; the secret is
