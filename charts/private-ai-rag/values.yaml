@@ -396,6 +396,12 @@ nh-rag-api:
     forgetThreshold: 0.6      # min similarity for forget-by-query
     forgetCap: 5              # max deletions per forget
     extractionModelId: ""     # optional cheaper model; empty = use the main model
+  # Search log (ENG-311): record every vector search Intel makes (user, chat, query text,
+  # filter, scores, results; no chunk text) in nh_search_log in the Open WebUI database,
+  # to analyse real user questions. Off by default; the write never blocks a search.
+  searchLog:
+    enabled: false
+    retentionDays: 30         # rows older than this are deleted hourly; 0 keeps all
   metrics:
     enabled: true
     serviceMonitor:
