@@ -401,7 +401,8 @@ nh-rag-api:
   # to analyse real user questions. Off by default; the write never blocks a search.
   searchLog:
     enabled: false
-    retentionDays: 60         # rows older than this are deleted hourly; 0 keeps all
+    retentionDays: 90         # rows older than this are deleted hourly; 0 = no age limit
+    maxRows: 10000            # keep at most this many rows (newest), hourly; ~40 MB at ~4 KB a row; 0 = no row limit
     queryVector: true         # also store the query vector (~4 KB per search), for exact replays; acts only with enabled: true
   metrics:
     enabled: true
