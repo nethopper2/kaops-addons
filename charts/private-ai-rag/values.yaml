@@ -402,7 +402,7 @@ nh-rag-api:
   searchLog:
     enabled: false
     retentionDays: 30         # rows older than this are deleted hourly; 0 keeps all
-    queryVector: false        # also store the query vector (~4 KB per search), for exact replays
+    queryVector: true         # also store the query vector (~4 KB per search), for exact replays; acts only with enabled: true
   metrics:
     enabled: true
     serviceMonitor:
