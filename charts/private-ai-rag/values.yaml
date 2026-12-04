@@ -403,7 +403,6 @@ nh-rag-api:
     enabled: false
     retentionDays: 30         # rows older than this are deleted hourly; 0 keeps all
     queryVector: false        # also store the query vector (~4 KB per search), for exact replays
-    qdrantInfo: false         # also store Qdrant version + collection config (read every 30 s at most)
   metrics:
     enabled: true
     serviceMonitor:
