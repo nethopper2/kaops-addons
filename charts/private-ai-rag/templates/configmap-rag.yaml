@@ -36,16 +36,17 @@ data:
   {{- /*
     OAuth callbacks: https://<public host>/api/v1/data/<provider>/callback, where the public host
     is taken from dataSourcesUrl (https://<public host>/workspace/data-sources). Provider list must
-    match OAUTH_PROVIDERS in kaops-open-webui/backend/open_webui/routers/data.py.
+    match OAUTH_PROVIDERS in kaops-open-webui/backend/open_webui/routers/data.py, plus odoo, whose
+    OAuth lane (ODOO_AUTH_MODE=oauth) reads ODOO_OAUTH_REDIRECT_URI instead of ODOO_REDIRECT_URI.
     An explicit dataIngestion.config.<provider>RedirectUrl wins; set it to "" to disable that
     provider (a connector is shown only when its CLIENT_ID, CLIENT_SECRET and REDIRECT_URI are all set).
   */}}
   {{- $diCfg := .Values.dataIngestion.config }}
   {{- $publicBase := trimSuffix "/workspace/data-sources" ($diCfg.dataSourcesUrl | default "") }}
-  {{- range list "slack" "google" "microsoft" "atlassian" "mineral" "netsuite" "github" "hubspot" "salesforce" "procore" "zoom" }}
+  {{- range list "slack" "google" "microsoft" "atlassian" "mineral" "netsuite" "github" "hubspot" "salesforce" "procore" "zoom" "ringcentral" "samsara" "airtable" "odoo" }}
   {{- $key := printf "%sRedirectUrl" . }}
   {{- $derived := ternary (printf "%s/api/v1/data/%s/callback" $publicBase .) "" (ne $publicBase "") }}
-  {{ upper . }}_REDIRECT_URI: {{ ternary (get $diCfg $key) $derived (hasKey $diCfg $key) | default "" | quote }}
+  {{ ternary "ODOO_OAUTH" (upper .) (eq . "odoo") }}_REDIRECT_URI: {{ ternary (get $diCfg $key) $derived (hasKey $diCfg $key) | default "" | quote }}
   {{- end }}
   NH_DATA_INGESTION_MS_URL: {{ .Values.dataIngestion.config.serviceUrl | quote }}
   {{- end }}
