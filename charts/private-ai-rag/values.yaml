@@ -25,6 +25,9 @@ global:
   userPermissionsNotesAllowPublicSharing: false
   enableCalendar: false
   enableAutomations: false
+  # Bring-your-own MCP connector cards in Sources+ (Zapier; n8n when it ships).
+  # Off unless an environment opts in. Sets EXTERNAL_MCP_ENABLED on open-webui.
+  externalMcpEnabled: false
 dataIngestion:
   enabled: false
   config:
