@@ -4214,6 +4214,21 @@ entries:
   nh-ai-benchmark:
   - apiVersion: v2
     appVersion: v1.120.0
+    created: "2026-12-11T22:55:02.543644465Z"
+    dependencies:
+    - condition: nh-ai-benchmark.enabled
+      name: nh-ai-benchmark
+      repository: https://nethopper2.github.io/helm-charts/
+      version: 0.2.5
+    description: KAOPS addon to install NH AI Benchmark (API + UI)
+    digest: 102e59367cdad5d4dfeff4eb6c42e9492badf625da523599bd0d49b2f93574c9
+    name: nh-ai-benchmark
+    type: application
+    urls:
+    - https://github.com/nethopper2/kaops-addons/releases/download/nh-ai-benchmark-1.120.3/nh-ai-benchmark-1.120.3.tgz
+    version: 1.120.3
+  - apiVersion: v2
+    appVersion: v1.120.0
     created: "2026-12-03T13:25:49.300222335Z"
     dependencies:
     - condition: nh-ai-benchmark.enabled
@@ -8900,6 +8915,58 @@ entries:
     - https://github.com/nethopper2/kaops-addons/releases/download/private-ai-oidc-0.1.9/private-ai-oidc-0.1.9.tgz
     version: 0.1.9
   private-ai-rag:
+  - apiVersion: v2
+    appVersion: v1.126.0
+    created: "2026-12-11T22:55:02.832648141Z"
+    dependencies:
+    - condition: open-webui.enabled
+      name: open-webui
+      repository: https://helm.openwebui.com/
+      version: 12.10.0
+    - condition: postgresql.enabled
+      name: postgresql
+      repository: https://charts.bitnami.com/bitnami
+      version: 16.6.3
+    - condition: qdrant.enabled
+      name: qdrant
+      repository: https://qdrant.github.io/qdrant-helm
+      version: 1.13.6
+    - alias: nh-rag-api
+      condition: nh-rag-api.enabled
+      name: nh-rag
+      repository: https://nethopper2.github.io/helm-charts/
+      version: 0.1.23
+    - condition: redis.enabled
+      name: redis
+      repository: https://charts.bitnami.com/bitnami
+      version: 21.2.3
+    - condition: juicefs-s3-gateway.enabled
+      name: juicefs-s3-gateway
+      repository: https://nethopper2.github.io/helm-charts/
+      version: 0.4.0
+    - condition: nh-pai-data-service.enabled
+      name: nh-pai-data-service
+      repository: https://nethopper2.github.io/helm-charts/
+      version: 0.1.22
+    - condition: nh-mcp-server.enabled
+      name: nh-mcp-server
+      repository: https://nethopper2.github.io/helm-charts/
+      version: 0.5.1
+    - condition: nh-data-ingestion.enabled
+      name: nh-data-ingestion
+      repository: https://nethopper2.github.io/helm-charts/
+      version: 2.0.9
+    - condition: private-ai-websearch.enabled
+      name: private-ai-websearch
+      repository: https://nethopper2.github.io/helm-charts/
+      version: 0.1.0
+    description: KAOPS addon to install private-ai
+    digest: d29ad913cfcf9ea78c651953d7b0b5cb4a8af132a3ecc6b6ee3c46e5751f4801
+    name: private-ai-rag
+    type: application
+    urls:
+    - https://github.com/nethopper2/kaops-addons/releases/download/private-ai-rag-1.126.7/private-ai-rag-1.126.7.tgz
+    version: 1.126.7
   - apiVersion: v2
     appVersion: v1.126.0
     created: "2026-12-10T14:51:44.253985267Z"
@@ -31715,4 +31782,4 @@ entries:
     urls:
     - https://github.com/nethopper2/kaops-addons/releases/download/yahoo-webui-0.1.18/yahoo-webui-0.1.18.tgz
     version: 0.1.18
-generated: "2026-12-10T14:51:44.255662232Z"
+generated: "2026-12-11T22:55:02.834356147Z"
