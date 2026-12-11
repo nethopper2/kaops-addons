@@ -487,7 +487,19 @@ redis:
       additionalLabels:
         release: # system provided
 
+# Use a Qdrant that this chart does not deploy (INFRA-249: move to a newer Qdrant).
+# KAOPS system-provides QDRANT_URL (nh-rag-api.env.QDRANT_URL, nh-data-ingestion.qdrant.url,
+# and the nh-intel / nh-ai-benchmark addons) as http://<cluster>-private-ai-rag-qdrant...:6333,
+# and that overrides any value set in KAOPS. So instead of changing the URL, set
+# qdrant.enabled=false and externalQdrant.host: the chart then renders an ExternalName Service
+# under that same name, and every reader follows it without touching their config.
+# host: the target Service's DNS name, e.g. qdrant-118.infra-249.svc.cluster.local.
+# It must serve the same ports (6333 HTTP, 6334 gRPC).
+externalQdrant:
+  host: ""
+
 qdrant:
+  enabled: true
   metrics:
     enabled: true
     serviceMonitor:

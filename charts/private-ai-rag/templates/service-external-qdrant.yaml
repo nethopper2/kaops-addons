@@ -1,0 +1,30 @@
+{{- /*
+ExternalName Service that stands in for the bundled Qdrant (INFRA-249).
+KAOPS forces every QDRANT_URL to <fullname>-qdrant:6333, so pointing the apps at
+another Qdrant means giving that name to the other Qdrant: disable the bundled one
+(qdrant.enabled=false) and set externalQdrant.host. See values.yaml.
+*/}}
+{{- if .Values.externalQdrant.host }}
+{{- if .Values.qdrant.enabled }}
+{{- fail "externalQdrant.host is set but qdrant.enabled is true: set qdrant.enabled=false, both would own the <fullname>-qdrant Service" }}
+{{- end }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "private-ai.fullname" . }}-qdrant
+  labels:
+    {{- include "private-ai.labels" . | nindent 4 }}
+    app.kubernetes.io/component: external-qdrant
+spec:
+  type: ExternalName
+  externalName: {{ .Values.externalQdrant.host }}
+  ports:
+    - name: http
+      port: 6333
+      targetPort: 6333
+      protocol: TCP
+    - name: grpc
+      port: 6334
+      targetPort: 6334
+      protocol: TCP
+{{- end }}
