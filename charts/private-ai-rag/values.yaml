@@ -28,6 +28,15 @@ global:
   # Bring-your-own MCP connector cards in Sources+ (Zapier; n8n when it ships).
   # Off unless an environment opts in. Sets EXTERNAL_MCP_ENABLED on open-webui.
   externalMcpEnabled: false
+  # Point every app at a Qdrant other than the bundled one (e.g. a newer Qdrant
+  # for TurboQuant). KAOPS system-provides nh-rag-api.env.QDRANT_URL and
+  # nh-data-ingestion.qdrant.url and overwrites any value set there, but not
+  # this one: when set, it wins in nh-rag-api (api + worker), nh-data-ingestion
+  # (api + embed worker) and the backfillSourceMetadata Job. Empty: unchanged,
+  # the system-provided URLs apply. Full URL, e.g.
+  # http://qdrant.other-ns.svc.cluster.local:6333
+  # Needs nh-rag >= 0.1.23 and nh-data-ingestion >= 2.0.9.
+  qdrantUrl: ""
 dataIngestion:
   enabled: false
   config:
@@ -824,7 +833,7 @@ backfillSourceMetadata:
     pullPolicy: IfNotPresent
   # collection: defaults to nh-data-ingestion.qdrant.collection when unset.
   collection: ""
-  # qdrantUrl: defaults to nh-data-ingestion.qdrant.url, else <fullname>-qdrant:6333.
+  # qdrantUrl: defaults to global.qdrantUrl, then nh-data-ingestion.qdrant.url, else <fullname>-qdrant:6333.
   qdrantUrl: ""
   # dryRun: scan + report counts only, no writes. Good for a first pass.
   dryRun: false
