@@ -1,3 +1,10 @@
+global:
+  # Point the benchmark API at a Qdrant other than the bundled private-ai-rag one.
+  # KAOPS system-provides nh-ai-benchmark.env.QDRANT_URL and overwrites any value
+  # set there, but not this one: when set, it wins. Empty: unchanged. Full URL,
+  # e.g. http://qdrant.other-ns.svc.cluster.local:6333. Needs nh-ai-benchmark >= 0.2.5.
+  qdrantUrl: ""
+
 nh-ai-benchmark:
   enabled: true
 

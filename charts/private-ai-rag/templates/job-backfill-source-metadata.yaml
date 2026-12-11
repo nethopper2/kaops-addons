@@ -22,7 +22,7 @@ Design notes:
 {{- $b := .Values.backfillSourceMetadata }}
 {{- $coll := $b.collection | default (index .Values "nh-data-ingestion" "qdrant" "collection") }}
 {{- if not $coll }}{{ fail "backfillSourceMetadata.enabled=true but no collection: set backfillSourceMetadata.collection or nh-data-ingestion.qdrant.collection" }}{{- end }}
-{{- $url := $b.qdrantUrl | default (index .Values "nh-data-ingestion" "qdrant" "url") | default (printf "http://%s-qdrant:6333" (include "private-ai.fullname" .)) }}
+{{- $url := $b.qdrantUrl | default .Values.global.qdrantUrl | default (index .Values "nh-data-ingestion" "qdrant" "url") | default (printf "http://%s-qdrant:6333" (include "private-ai.fullname" .)) }}
 {{- $tag := $b.image.tag | default (index .Values "nh-data-ingestion" "worker" "image" "tag") }}
 apiVersion: batch/v1
 kind: Job
