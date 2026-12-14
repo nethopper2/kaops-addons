@@ -1,0 +1,83 @@
+{{- /* Gateway API routes for Open WebUI (INFRA-268). Mirrors templates/ingress.yaml: same hosts, "/" behind login
+       (SecurityPolicy below), oauth2Proxy.skipAuthPaths on a second route without login. Off by default. */ -}}
+{{- if .Values.httpRoute.enabled }}
+{{- $name := include "private-ai.name" . }}
+{{- $hosts := .Values.httpRoute.hostnames }}
+{{- if not $hosts }}
+{{- $hosts = prepend (.Values.ingress.additionalHosts | default list) .Values.ingress.host | compact }}
+{{- end }}
+{{- $auth := .Values.httpRoute.auth.enabled }}
+{{- $skip := and $auth .Values.ingress.oauth2Proxy.skipAuthPaths }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "private-ai.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    {{- toYaml .Values.httpRoute.parentRefs | nindent 4 }}
+  hostnames:
+    {{- toYaml $hosts | nindent 4 }}
+  rules:
+    - backendRefs:
+        - name: open-webui
+          port: {{ .Values.httpRoute.backendPort }}
+      timeouts:
+        request: {{ .Values.httpRoute.requestTimeout }}
+{{- if $skip }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $name }}-no-auth
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "private-ai.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    {{- toYaml .Values.httpRoute.parentRefs | nindent 4 }}
+  hostnames:
+    {{- toYaml $hosts | nindent 4 }}
+  rules:
+    - matches:
+        {{- range .Values.ingress.oauth2Proxy.skipAuthPaths }}
+        - path:
+            type: PathPrefix
+            value: {{ . | quote }}
+        {{- end }}
+      backendRefs:
+        - name: open-webui
+          port: {{ .Values.httpRoute.backendPort }}
+      timeouts:
+        request: {{ .Values.httpRoute.requestTimeout }}
+{{- end }}
+{{- if $auth }}
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: {{ $name }}-auth
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "private-ai.labels" . | nindent 4 }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: {{ $name }}
+  extAuth:
+    headersToExtAuth:
+      {{- toYaml .Values.httpRoute.auth.headersToExtAuth | nindent 6 }}
+    http:
+      backendRefs:
+        - name: {{ .Values.httpRoute.auth.backendRef.name }}
+          {{- with .Values.httpRoute.auth.backendRef.namespace }}
+          namespace: {{ . }}
+          {{- end }}
+          port: {{ .Values.httpRoute.auth.backendRef.port }}
+      headersToBackend:
+        {{- toYaml .Values.httpRoute.auth.headersToBackend | nindent 8 }}
+{{- end }}
+{{- end }}
