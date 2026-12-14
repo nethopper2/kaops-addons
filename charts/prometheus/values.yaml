@@ -216,6 +216,26 @@ kube-prometheus-stack:
     nginx_ingress_controller_request_duration_seconds_count: send
     nginx_ingress_controller_request_duration_seconds_sum: send
     nginx_ingress_controller_ssl_expire_time_seconds: send   # certificate nginx actually serves, per host (also ones cert-manager doesn't manage)
+    # Envoy Gateway (INFRA-268; argocd-fleet PodMonitor `envoy-proxy`, which already keeps only these locally).
+    # Per Envoy cluster = per HTTPRoute rule (envoy_cluster_name="httproute/<ns>/<route>/rule/<n>"); status classes,
+    # not codes (azure-dev2 2026-12-14: 34 series per pod vs 38 for exact codes, and codes grow with traffic).
+    envoy_cluster_upstream_rq_xx: send
+    envoy_cluster_upstream_rq_time_count: send     # with _sum: average upstream latency per route
+    envoy_cluster_upstream_rq_time_sum: send
+    envoy_server_live: send
+    envoy_server_days_until_first_cert_expiring: send   # soonest expiry of any certificate Envoy serves (one per pod, no host)
+    # Kept here only (debugging an Envoy problem on the cluster; 1 day):
+    envoy_http_downstream_rq_xx: keep               # per listener, incl. requests Envoy answers itself (redirects, auth)
+    envoy_cluster_membership_healthy: keep          # healthy endpoints per route backend
+    envoy_http_ext_authz_denied: keep               # login check said no (redirect to login)
+    envoy_http_ext_authz_ok: keep
+    envoy_http_ext_authz_error: keep                # login check failed (oauth2-proxy down / timeout)
+    # Envoy Gateway controller: config pushed / status written / errors
+    status_update_total: keep
+    xds_snapshot_create_total: keep
+    xds_snapshot_update_total: keep
+    resource_apply_total: keep
+    controller_runtime_reconcile_errors_total: keep
     # --- Intel / MCP application metrics (Grafana users/mateuszs "Intel & MCP") ---
     # Exposed by nh-rag-api (prometheus-fastapi-instrumentator + nethopper2/nh-rag-embedding#435) and
     # nh-mcp-server (nethopper2/nh-mcp-server#228, needs the private-ai-rag nh-mcp-server.metrics flags).
