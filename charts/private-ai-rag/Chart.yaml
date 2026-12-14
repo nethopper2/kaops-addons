@@ -51,7 +51,7 @@ dependencies:
     repository: https://nethopper2.github.io/helm-charts/
     condition: juicefs-s3-gateway.enabled
   - name: nh-pai-data-service
-    version: 0.1.22
+    version: 0.1.23
     repository: https://nethopper2.github.io/helm-charts/
     condition: nh-pai-data-service.enabled
   - name: nh-mcp-server
