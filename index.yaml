@@ -31573,6 +31573,24 @@ entries:
   prometheus:
   - apiVersion: v2
     appVersion: v0.76.1
+    created: "2026-12-14T19:37:38.072693252Z"
+    dependencies:
+    - name: kube-prometheus-stack
+      repository: https://prometheus-community.github.io/helm-charts
+      version: 63.1.0
+    description: 'KAOPS addon: our own Prometheus ("new Prometheus") next to KAOPS''s
+      observability-edge one. Scrapes the same ServiceMonitors / PodMonitors, keeps
+      only the metrics listed in `metrics` (send / keep / drop per metric; usage metrics
+      of cloud-provider namespaces not sent), remote-writes to Grafana Cloud. Notes:
+      notes/infra-219-send-metrics-from-our-envs-to-grafana-cloud'
+    digest: 56b2de0ec25d7c55dd264192a729f554e64d121af695fb9ef30a49062bc59685
+    name: prometheus
+    type: application
+    urls:
+    - https://github.com/nethopper2/kaops-addons/releases/download/prometheus-0.1.10/prometheus-0.1.10.tgz
+    version: 0.1.10
+  - apiVersion: v2
+    appVersion: v0.76.1
     created: "2026-11-12T23:10:09.55590386Z"
     dependencies:
     - name: kube-prometheus-stack
@@ -31834,4 +31852,4 @@ entries:
     urls:
     - https://github.com/nethopper2/kaops-addons/releases/download/yahoo-webui-0.1.18/yahoo-webui-0.1.18.tgz
     version: 0.1.18
-generated: "2026-12-14T19:23:14.37257963Z"
+generated: "2026-12-14T19:37:38.07356601Z"
