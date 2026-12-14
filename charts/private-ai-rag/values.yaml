@@ -74,6 +74,34 @@ ingress:
   additionalHosts: []
   tls:
     - hosts:
+# Gateway API routes for Open WebUI (INFRA-268, Envoy Gateway). Off by default: nothing changes for envs that don't set
+# it. Can run next to the Ingress (both on = both nginx and the Gateway serve the same hosts; DNS decides which one users
+# reach). Same hosts and paths as the Ingress: ingress.host + ingress.additionalHosts, "/" behind login,
+# ingress.oauth2Proxy.skipAuthPaths without login. Certificates are the Gateway's business (its listeners), not the route's.
+httpRoute:
+  enabled: false
+  # The Gateway listener(s) to attach to, e.g. [{name: envoy-gw, namespace: envoy-gateway-system, sectionName: https}].
+  # The Gateway must allow routes from this namespace (allowedRoutes).
+  parentRefs: []
+  # Default: ingress.host + ingress.additionalHosts.
+  hostnames: []
+  # Open WebUI's Service port (the Ingress uses port name "http" = 80).
+  backendPort: 80
+  # Per-request timeout; 0s = none (chat answers stream for minutes; nginx: proxy-read-timeout).
+  requestTimeout: 0s
+  # Login on "/" through Envoy Gateway's external authorization (SecurityPolicy extAuth) to an oauth2-proxy, like the
+  # Ingress's nginx auth-url. skipAuthPaths get their own route without login. Needs Envoy Gateway's CRDs.
+  auth:
+    enabled: true
+    # The oauth2-proxy answering Envoy's check (200 = allowed). Another namespace needs a ReferenceGrant there.
+    backendRef:
+      name: envoy-oauth2-proxy
+      namespace: envoy-gateway-system
+      port: 80
+    headersToExtAuth: [cookie, x-forwarded-proto, x-forwarded-for, x-forwarded-host, x-auth-request-redirect]
+    # Headers from the auth answer passed to Open WebUI (= nginx auth-response-headers; OWUI's trusted headers).
+    headersToBackend: [x-auth-request-user, x-auth-request-email, x-auth-request-access-token]
+
 open-webui:
   fullnameOverride: "open-webui"
   resources:
