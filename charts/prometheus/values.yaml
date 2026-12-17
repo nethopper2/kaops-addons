@@ -258,6 +258,13 @@ kube-prometheus-stack:
     collection_hardware_metric_cpu: send
     memory_resident_bytes: send
     app_status_recovery_mode: send
+    # --- added 2026-12-17 (0.1.11): Open WebUI's own metrics, pushed over OTLP every 60 s (private-ai-rag
+    # global.openWebuiMetrics), ~5 series per cluster. Names as Prometheus 2.54 translates them (units become
+    # suffixes, e.g. webui_users_active_users). How many people use an env at once, which ingress requests can't
+    # say: https://github.com/nethopper2/notes/blob/main/infra-219-send-metrics-from-our-envs-to-grafana-cloud/
+    webui_users_[a-z_]+: send                        # users online (seen in the last 3 min), active today, registered
+    http_server_requests_total: send                 # only chat messages leave the cluster: see remoteWrite
+    prometheus_tsdb_head_series: send                # series in this Prometheus: what the OTLP pushes cost locally
 
   # Namespaces run by the cloud provider (GKE / AKS / EKS add-ons): a regex, so new ones (gke-managed-*)
   # are covered without editing. Everything else — and series without a namespace label — counts as ours.
@@ -351,6 +358,11 @@ kube-prometheus-stack:
       # overshoot. Doesn't help if the live data itself (head series, a WAL replay) needs more.
       enableFeatures:
         - auto-gomemlimit
+        # 0.1.11: accept OTLP pushes on /api/v1/otlp/v1/metrics (Prometheus 2.x feature flag; 3.x renamed it
+        # --web.enable-otlp-receiver). Used by Open WebUI, which only pushes (no /metrics endpoint): private-ai-rag
+        # global.openWebuiMetrics. Pushed series skip the scrape class, so all of them are stored here (1 day);
+        # remoteWrite below decides what leaves the cluster.
+        - otlp-write-receiver
 
       # Added to every series sent to Grafana Cloud: how clusters are told apart there.
       # cluster: set by KAOPS on install (config.yaml "system").
@@ -419,6 +431,19 @@ kube-prometheus-stack:
             - sourceLabels: [__name__, namespace]
               regex: '({{- $l := list }}{{- range $k, $v := .Values.metrics }}{{- if has (toString $v) (list "send-ours") }}{{- $l = append $l $k }}{{- end }}{{- end }}{{- if $l }}{{ $l | sortAlpha | join "|" }}{{- else }}__none__{{- end }});({{ .Values.providerNamespaces }})'
               action: drop
+            # 0.1.11: Open WebUI's request counter is labelled per route (raw path for static files: hundreds of
+            # series). Send only chat messages (POST /api/chat/completions, 2xx = one per message sent): mark them,
+            # drop the unmarked rest, remove the mark.
+            - sourceLabels: [__name__, http_method, http_route, http_status_code]
+              regex: 'http_server_requests_total;POST;/api/(v1/)?chat/completions;2..'
+              targetLabel: __tmp_send
+              replacement: "yes"
+              action: replace
+            - sourceLabels: [__name__, __tmp_send]
+              regex: 'http_server_requests_total;'
+              action: drop
+            - regex: __tmp_send
+              action: labeldrop
           basicAuth:
             username:
               name: grafana-cloud-metrics
