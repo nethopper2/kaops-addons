@@ -28,6 +28,11 @@ global:
   # Bring-your-own MCP connector cards in Sources+ (Zapier; n8n when it ships).
   # Off unless an environment opts in. Sets EXTERNAL_MCP_ENABLED on open-webui.
   externalMcpEnabled: false
+  # Open WebUI's own metrics: users online (last 3 min), users today, registered users, requests per route.
+  # Pushed every 60 s over OTLP to the cluster's prometheus addon (>= 0.1.11), which sends only the user counts and
+  # chat-message count to Grafana Cloud. Off unless an environment opts in. Without the addon on the cluster Open
+  # WebUI only logs export errors. Takes effect on Open WebUI's next restart (env from shared-configmap-rag).
+  openWebuiMetrics: false
   # Point every app at a Qdrant other than the bundled one (e.g. a newer Qdrant
   # for TurboQuant). KAOPS system-provides nh-rag-api.env.QDRANT_URL and
   # nh-data-ingestion.qdrant.url and overwrites any value set there, but not
