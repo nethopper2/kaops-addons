@@ -8917,6 +8917,58 @@ entries:
   private-ai-rag:
   - apiVersion: v2
     appVersion: v1.126.0
+    created: "2026-12-17T23:03:32.72031627Z"
+    dependencies:
+    - condition: open-webui.enabled
+      name: open-webui
+      repository: https://helm.openwebui.com/
+      version: 12.10.0
+    - condition: postgresql.enabled
+      name: postgresql
+      repository: https://charts.bitnami.com/bitnami
+      version: 16.6.3
+    - condition: qdrant.enabled
+      name: qdrant
+      repository: https://qdrant.github.io/qdrant-helm
+      version: 1.13.6
+    - alias: nh-rag-api
+      condition: nh-rag-api.enabled
+      name: nh-rag
+      repository: https://nethopper2.github.io/helm-charts/
+      version: 0.1.23
+    - condition: redis.enabled
+      name: redis
+      repository: https://charts.bitnami.com/bitnami
+      version: 21.2.3
+    - condition: juicefs-s3-gateway.enabled
+      name: juicefs-s3-gateway
+      repository: https://nethopper2.github.io/helm-charts/
+      version: 0.4.0
+    - condition: nh-pai-data-service.enabled
+      name: nh-pai-data-service
+      repository: https://nethopper2.github.io/helm-charts/
+      version: 0.1.23
+    - condition: nh-mcp-server.enabled
+      name: nh-mcp-server
+      repository: https://nethopper2.github.io/helm-charts/
+      version: 0.5.1
+    - condition: nh-data-ingestion.enabled
+      name: nh-data-ingestion
+      repository: https://nethopper2.github.io/helm-charts/
+      version: 2.0.9
+    - condition: private-ai-websearch.enabled
+      name: private-ai-websearch
+      repository: https://nethopper2.github.io/helm-charts/
+      version: 0.1.0
+    description: KAOPS addon to install private-ai
+    digest: 4910c27fef74c84ca4f9e93b760cd7fd9ec3738ee111068561ea213df0502f10
+    name: private-ai-rag
+    type: application
+    urls:
+    - https://github.com/nethopper2/kaops-addons/releases/download/private-ai-rag-1.126.9/private-ai-rag-1.126.9.tgz
+    version: 1.126.9
+  - apiVersion: v2
+    appVersion: v1.126.0
     created: "2026-12-14T19:23:14.370112884Z"
     dependencies:
     - condition: open-webui.enabled
@@ -31573,6 +31625,24 @@ entries:
   prometheus:
   - apiVersion: v2
     appVersion: v0.76.1
+    created: "2026-12-17T23:03:32.998475117Z"
+    dependencies:
+    - name: kube-prometheus-stack
+      repository: https://prometheus-community.github.io/helm-charts
+      version: 63.1.0
+    description: 'KAOPS addon: our own Prometheus ("new Prometheus") next to KAOPS''s
+      observability-edge one. Scrapes the same ServiceMonitors / PodMonitors, keeps
+      only the metrics listed in `metrics` (send / keep / drop per metric; usage metrics
+      of cloud-provider namespaces not sent), remote-writes to Grafana Cloud. Notes:
+      notes/infra-219-send-metrics-from-our-envs-to-grafana-cloud'
+    digest: f1d44b9a8b0af504d5de3fdb6e27b6e43a2205bc3931f320fde94b9386f43e63
+    name: prometheus
+    type: application
+    urls:
+    - https://github.com/nethopper2/kaops-addons/releases/download/prometheus-0.1.11/prometheus-0.1.11.tgz
+    version: 0.1.11
+  - apiVersion: v2
+    appVersion: v0.76.1
     created: "2026-12-14T19:37:38.072693252Z"
     dependencies:
     - name: kube-prometheus-stack
@@ -31852,4 +31922,4 @@ entries:
     urls:
     - https://github.com/nethopper2/kaops-addons/releases/download/yahoo-webui-0.1.18/yahoo-webui-0.1.18.tgz
     version: 0.1.18
-generated: "2026-12-14T19:37:38.07356601Z"
+generated: "2026-12-17T23:03:33.000193686Z"
