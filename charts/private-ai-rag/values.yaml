@@ -393,7 +393,7 @@ nh-rag-api:
       cpu: 1000m
       memory: 3Gi
   image:
-    tag: "v1.127.0"
+    tag: "v1.127.1"
   env:
     LLAMAINDEX_OLLAMA_BASE_URL: http://open-webui-ollama:11434
     QDRANT_URL: # system provided
@@ -476,7 +476,7 @@ nh-rag-api:
     replicaCount: 1                      # embedded beat (-B) requires a single replica
     image:
       repository: nethopper/nh-rag-api   # REUSE the api image, not nh-rag-worker
-      tag: "v1.127.0"                    # CI bumps this alongside nh-rag-api.image.tag
+      tag: "v1.127.1"                    # CI bumps this alongside nh-rag-api.image.tag
     command:
       - celery
       - -A
