@@ -11,6 +11,13 @@ global:
         adminPasswordKey: postgresPassword
   nodeEnv: production
   juiceFsUrl: # system provided
+  # Point both rag-api Deployments (nh-rag-api, nh-rag-api-v2) at a Qdrant other
+  # than the bundled private-ai-rag one (e.g. a newer Qdrant for TurboQuant).
+  # KAOPS system-provides nh-rag-api(-v2).env.QDRANT_URL and overwrites any value
+  # set there, but not this one: when set, it wins as QDRANT_URL in both. Empty:
+  # unchanged, the system-provided URL applies. Full URL, e.g.
+  # http://qdrant.other-ns.svc.cluster.local:6333. Needs nh-rag >= 0.1.23.
+  qdrantUrl: ""
 
 rag:
   postgresHost: # system provided
