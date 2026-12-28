@@ -23,7 +23,8 @@ runtimeClasses:
     # spec has no nodeSelector/tolerations of its own, so this block is what
     # keeps sandboxes off the regular pools. Must match the pool's label + taint.
     # nethopper.io/gvisor-ready=true is set per node by gvisorInstaller once
-    # containerd lists runsc; a fresh node has no such label and gets no sandbox.
+    # containerd lists runsc; a fresh node has no such label and gets no sandbox
+    # (Karpenter nodes: label from birth, closed by a startup taint instead).
     scheduling:
       nodeSelector:
         nethopper.io/sandbox: gvisor
@@ -43,8 +44,14 @@ runtimeClasses:
 # The installer itself adds label nethopper.io/gvisor-ready=true per node after
 # verifying containerd lists runsc; the gvisor RuntimeClass requires it. New
 # nodes (autoscale, AMI / node-image rotation) join without that label, get the
-# installer first, then accept sandboxes. No manual step, no pool taint to lift
-# (AKS's node webhook refuses to delete pool-defined taints via the k8s API).
+# installer first, then accept sandboxes. No manual step.
+#
+# Karpenter NodePools need two more things, because Karpenter only starts a node
+# whose NodePool promises the gvisor-ready label (see startupTaintKey below):
+#   template label  nethopper.io/gvisor-ready: "true"
+#   startupTaint    nethopper.io/gvisor-not-ready:NoSchedule
+# Don't put a startup taint on an AKS agent pool: AKS's node webhook refuses to
+# delete taints defined on the pool, so the node would stay closed.
 gvisorInstaller:
   enabled: false
   # gVisor release id (https://storage.googleapis.com/gvisor/releases/release/).
@@ -54,10 +61,14 @@ gvisorInstaller:
   nodeSelector:
     nethopper.io/sandbox: gvisor
   readyLabelKey: nethopper.io/gvisor-ready   # must match runtimeClasses.gvisor.scheduling.nodeSelector
+  # Key of the Karpenter startup taint to remove once gVisor is ready, e.g.
+  # nethopper.io/gvisor-not-ready. Empty = off. Nodes without the taint are unaffected.
+  startupTaintKey: ""
+  # No CPU limit: the unpack is CPU-bound and nothing else can run on a new node yet
+  # (200m: ~2-4 min, without a limit: 46 s on arc-ai-eks).
   resources:
     requests:
       cpu: 10m
       memory: 32Mi
     limits:
-      cpu: 200m
       memory: 128Mi

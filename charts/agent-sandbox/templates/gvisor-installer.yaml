@@ -13,7 +13,9 @@ What it does on every node matching gvisorInstaller.nodeSelector:
   4. verifies containerd lists runtime runsc, then labels the node
      <readyLabelKey>=true (+ nethopper.io/gvisor-release=<release>). The gvisor
      RuntimeClass requires that label in its scheduling.nodeSelector, so sandbox
-     pods can land only after runsc is ready. On start the label is cleared first.
+     pods can land only after runsc is ready. On start the label is cleared first
+     (exception: a new Karpenter node, see below). Then it removes
+     gvisorInstaller.startupTaintKey from the node, if that is set.
   5. watchdog loop: re-checks every 5 min; if runsc disappears it drops the label
      and exits, so the DaemonSet restarts the pod and step 1-4 re-install.
 
@@ -24,9 +26,22 @@ back after the edit, the backup is restored and a marker
 (/etc/containerd/.gvisor-install-failed) stops further attempts, so containerd
 isn't restarted in a crash loop; the node stays closed until someone looks.
 
-Why a label and not a startup taint: AKS's node validating webhook refuses to
-delete any taint defined on the node pool, so an installer cannot lift it.
-Labels set via the Kubernetes API are ours on every cloud (AKS, EKS, GKE).
+Fixed node pools (EKS node groups, AKS agent pools): the label alone gates the
+node. No startup taint there: AKS's node validating webhook refuses to delete any
+taint defined on an agent pool, so an installer cannot lift it. Labels set via
+the Kubernetes API are ours on every cloud (AKS, EKS, GKE).
+
+Karpenter NodePools (EKS, AKS node auto-provisioning): the label alone is not
+enough. Karpenter starts a node only if the NodePool itself promises every label
+the pod needs, so a label that appears later means no node ever comes. There:
+  - the NodePool's template labels include <readyLabelKey>: "true", and
+  - its startupTaints include <startupTaintKey>:NoSchedule, which keeps sandboxes
+    off until this installer removes it.
+Set gvisorInstaller.startupTaintKey to that key. While the taint is on the node the
+installer leaves the label alone: Karpenter reads labels of a registered node from
+the Node object, so clearing it would make Karpenter start one node too many.
+Nodes without the taint behave as before, so both kinds can share one installer.
+
 Survives node rotation: a new Node object has no ready label, the DaemonSet
 schedules there first (tolerates everything), installs, verifies, labels.
 Upgrade gVisor: bump gvisorInstaller.release -> rolling re-install, one node at a time.
@@ -78,14 +93,14 @@ data:
   install.sh: |
     #!/bin/bash
     # gVisor installer — runs once per node from the gvisor-installer DaemonSet.
-    # Ready signal = node LABEL ${READY_LABEL_KEY}=true (not a taint: AKS's node
-    # validating webhook refuses to delete taints that come from the node pool
-    # definition; labels set through the Kubernetes API are ours to manage on
-    # every cloud). The gvisor RuntimeClass requires that label in its nodeSelector.
+    # Ready signal = node LABEL ${READY_LABEL_KEY}=true, required by the gvisor
+    # RuntimeClass. Karpenter nodes carry that label from birth and are held closed by
+    # the startup taint ${STARTUP_TAINT_KEY} instead, which this script removes when done.
     set -euo pipefail
     HOST=/host
     RELEASE="${GVISOR_RELEASE:-latest}"
     READY_LABEL_KEY="${READY_LABEL_KEY:-nethopper.io/gvisor-ready}"
+    STARTUP_TAINT_KEY="${STARTUP_TAINT_KEY:-}"   # empty = no startup taint in use
     ARCH="$(uname -m)"                      # x86_64 | aarch64
     BASE="https://storage.googleapis.com/gvisor/releases/release/${RELEASE}/${ARCH}"
     BIN_DIR="${HOST}/usr/local/bin"
@@ -107,11 +122,41 @@ data:
     set_ready()   { kubectl label nodes "${NODE_NAME}" "${READY_LABEL_KEY}=true" --overwrite >/dev/null; }
     unset_ready() { kubectl label nodes "${NODE_NAME}" "${READY_LABEL_KEY}-" >/dev/null 2>&1 || true; }
 
+    # 0 = startup taint in use and on this node, 1 = not in use or not on it, 2 = could not read the node
+    has_startup_taint() {
+      [[ -n "${STARTUP_TAINT_KEY}" ]] || return 1
+      local keys
+      keys="$(kubectl get node "${NODE_NAME}" -o jsonpath='{range .spec.taints[*]}{.key}{"\n"}{end}')" || return 2
+      grep -qxF -- "${STARTUP_TAINT_KEY}" <<<"${keys}"
+    }
+    # Never fails the script: the ready label is already right, and a node without this taint must not notice.
+    # The watchdog tries again every 5 min.
+    remove_startup_taint() {
+      local rc=0 out
+      has_startup_taint || rc=$?
+      if [[ "${rc}" == "1" ]]; then return 0; fi
+      if [[ "${rc}" == "2" ]]; then
+        log "ERROR: could not read the taints of ${NODE_NAME} (API error above); retrying in 5 min"; return 0
+      fi
+      if out="$(kubectl taint nodes "${NODE_NAME}" "${STARTUP_TAINT_KEY}-" 2>&1)"; then
+        log "startup taint ${STARTUP_TAINT_KEY} removed"
+      else
+        log "ERROR: could not remove startup taint ${STARTUP_TAINT_KEY}, no sandbox can start on ${NODE_NAME}; retrying in 5 min. API said: ${out}"
+      fi
+    }
+
     # 0. close the node until this run has verified runsc (matters after a reboot /
-    #    DaemonSet restart, when a stale "true" may still be on the Node object)
-    unset_ready
-    log "node ${NODE_NAME}: ${READY_LABEL_KEY} cleared, installing gVisor ${RELEASE}"
+    #    DaemonSet restart, when a stale "true" may still be on the Node object).
+    #    A node that still has the startup taint is closed already; clearing its label
+    #    would make Karpenter start another node.
+    if has_startup_taint; then
+      log "node ${NODE_NAME}: closed by startup taint ${STARTUP_TAINT_KEY}, installing gVisor ${RELEASE}"
+    else
+      unset_ready
+      log "node ${NODE_NAME}: ${READY_LABEL_KEY} cleared, installing gVisor ${RELEASE}"
+    fi
     if [[ -f "${FAILED}" ]]; then
+      unset_ready   # also with the startup taint on: Karpenter must not wait for this node
       # a previous run broke containerd and rolled back: don't retry in a loop (each retry restarts containerd).
       # Retry = delete the marker on the node (or reimage it), then restart this pod.
       log "found ${FAILED#${HOST}} - a previous install broke containerd and was rolled back; not retrying, node stays closed"
@@ -191,7 +236,8 @@ data:
     if runsc_registered; then
       set_ready
       kubectl label nodes "${NODE_NAME}" "nethopper.io/gvisor-release=${RELEASE}" --overwrite >/dev/null
-      log "done - ${READY_LABEL_KEY}=true, node ${NODE_NAME} accepts runtimeClassName=gvisor"
+      remove_startup_taint
+      log "done - ${READY_LABEL_KEY}=true, runsc ready on node ${NODE_NAME}"
     else
       log "containerd does not list runtime runsc - node stays closed"; exit 1
     fi
@@ -201,6 +247,7 @@ data:
       sleep 300
       if runsc_registered; then
         set_ready
+        remove_startup_taint
       else
         unset_ready; log "runsc no longer loaded in containerd - ${READY_LABEL_KEY} removed, restarting to re-install"
         exit 1
@@ -248,6 +295,10 @@ spec:
               value: {{ .Values.gvisorInstaller.release | quote }}
             - name: READY_LABEL_KEY
               value: {{ .Values.gvisorInstaller.readyLabelKey | quote }}
+            {{- with .Values.gvisorInstaller.startupTaintKey }}
+            - name: STARTUP_TAINT_KEY
+              value: {{ . | quote }}
+            {{- end }}
             - name: NODE_NAME
               valueFrom:
                 fieldRef:
