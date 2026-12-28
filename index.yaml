@@ -32,6 +32,19 @@ entries:
   agent-sandbox:
   - apiVersion: v2
     appVersion: v1.0.0
+    created: "2026-12-28T17:31:29.769600697Z"
+    description: KAOPS addon installing the kubernetes-sigs/agent-sandbox controller
+      and CRDs (isolated per-conversation exec sandboxes for NH Intel's workspace
+      subagent). Vendored verbatim from the upstream release manifest; bump by replacing
+      templates/upstream-sandbox-<version>.yaml with the next release's sandbox.yaml.
+    digest: c8ae92fd3e295ed10cf39b4f3e659b57c793fff07db663979ba8b5c5172c963e
+    name: agent-sandbox
+    type: application
+    urls:
+    - https://github.com/nethopper2/kaops-addons/releases/download/agent-sandbox-0.1.3/agent-sandbox-0.1.3.tgz
+    version: 0.1.3
+  - apiVersion: v2
+    appVersion: v1.0.0
     created: "2026-09-29T13:12:56.6936517Z"
     description: KAOPS addon installing the kubernetes-sigs/agent-sandbox controller
       and CRDs (isolated per-conversation exec sandboxes for NH Intel's workspace
@@ -32130,4 +32143,4 @@ entries:
     urls:
     - https://github.com/nethopper2/kaops-addons/releases/download/yahoo-webui-0.1.18/yahoo-webui-0.1.18.tgz
     version: 0.1.18
-generated: "2026-12-23T15:23:58.132569574Z"
+generated: "2026-12-28T17:31:29.772296231Z"
