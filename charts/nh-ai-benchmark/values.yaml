@@ -47,6 +47,12 @@ nh-ai-benchmark:
   #   - nh-ai-benchmark-secrets
   #   - aws-open-ai-api-key-nethopper
 
+  # Scheduled batches run weekly, Tuesday 02:00 UTC (the app default is daily).
+  # Use day names: the scheduler counts days from Monday = 0.
+  extraEnvVars:
+    - name: BENCH_AUTOMATION_CRON
+      value: "0 2 * * tue"
+
   env:
     # Populated via system section in config.yaml
     OI_BASE_URL: ""
