@@ -4227,6 +4227,21 @@ entries:
   nh-ai-benchmark:
   - apiVersion: v2
     appVersion: v1.120.0
+    created: "2026-12-29T18:41:46.385083531Z"
+    dependencies:
+    - condition: nh-ai-benchmark.enabled
+      name: nh-ai-benchmark
+      repository: https://nethopper2.github.io/helm-charts/
+      version: 0.2.5
+    description: KAOPS addon to install NH AI Benchmark (API + UI)
+    digest: a1ac43dc12f9b7f65b5961244c8d7e4e680bfaf12fd4756a200c527e530f32a1
+    name: nh-ai-benchmark
+    type: application
+    urls:
+    - https://github.com/nethopper2/kaops-addons/releases/download/nh-ai-benchmark-1.120.4/nh-ai-benchmark-1.120.4.tgz
+    version: 1.120.4
+  - apiVersion: v2
+    appVersion: v1.120.0
     created: "2026-12-11T22:55:02.543644465Z"
     dependencies:
     - condition: nh-ai-benchmark.enabled
@@ -32143,4 +32158,4 @@ entries:
     urls:
     - https://github.com/nethopper2/kaops-addons/releases/download/yahoo-webui-0.1.18/yahoo-webui-0.1.18.tgz
     version: 0.1.18
-generated: "2026-12-28T17:31:29.772296231Z"
+generated: "2026-12-29T18:41:46.386190294Z"
