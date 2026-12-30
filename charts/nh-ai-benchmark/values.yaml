@@ -26,6 +26,13 @@ nh-ai-benchmark:
       nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
       nginx.ingress.kubernetes.io/ssl-redirect: "true"
 
+  # Envoy Gateway instead of ingress-nginx: set enabled, and switch the ingress off once DNS points at Envoy.
+  # Hostnames: the ingress's. Needs nh-ai-benchmark >= 0.2.6.
+  httpRoute:
+    enabled: false
+    parentRefs:
+      - {name: envoy-gw, namespace: envoy-gateway-system, sectionName: https}
+
   ui:
     enabled: true
     image:
@@ -40,6 +47,13 @@ nh-ai-benchmark:
         kubernetes.io/tls-acme: "true"
         nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
         nginx.ingress.kubernetes.io/ssl-redirect: "true"
+
+    # Envoy Gateway instead of ingress-nginx: set enabled, and switch the ingress off once DNS points at Envoy.
+    # Hostnames: the ingress's. Needs nh-ai-benchmark >= 0.2.6.
+    httpRoute:
+      enabled: false
+      parentRefs:
+        - {name: envoy-gw, namespace: envoy-gateway-system, sectionName: https}
 
   # -- List of Kubernetes secret names to mount via envFrom.
   # Each secret's keys are injected as env var names, values as env var values.
