@@ -1,0 +1,155 @@
+{{- with .Values.headroom }}
+{{- if .enabled }}
+{{- $t := .triggers }}
+{{- if not (or $t.cron.enabled $t.history.enabled $t.activity.enabled) }}{{ fail "headroom.enabled needs at least one of headroom.triggers.cron, history or activity" }}{{ end }}
+{{- $scheduling := $.Values.runtimeClasses.gvisor.scheduling | default dict }}
+# Spare room for sandboxes, switched by KEDA. See `headroom` in values.yaml.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: sandbox-headroom
+  labels:
+    {{- include "agent-sandbox.labels" $ | nindent 4 }}
+value: -10
+globalDefault: false
+preemptionPolicy: Never
+description: Placeholder pods that any real pod may evict
+---
+# No `replicas` on purpose, so Argo doesn't undo KEDA. A new Deployment without it starts at 1; KEDA corrects that on its
+# first check.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sandbox-headroom
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "agent-sandbox.labels" $ | nindent 4 }}
+spec:
+  selector:
+    matchLabels: {app: sandbox-headroom}
+  template:
+    metadata:
+      labels: {app: sandbox-headroom}
+    spec:
+      priorityClassName: sandbox-headroom
+      terminationGracePeriodSeconds: 0
+      automountServiceAccountToken: false
+      {{- with $scheduling.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $scheduling.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext: {runAsNonRoot: true, runAsUser: 65535, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: pause
+          image: {{ .image }}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources:
+            {{- toYaml .resources | nindent 12 }}
+{{- if and $t.history.enabled $t.history.tokenSecret.name }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: sandbox-headroom-history
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "agent-sandbox.labels" $ | nindent 4 }}
+spec:
+  secretTargetRef:
+    - parameter: bearerToken
+      name: {{ $t.history.tokenSecret.name }}
+      key: {{ $t.history.tokenSecret.key }}
+{{- end }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: sandbox-headroom
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "agent-sandbox.labels" $ | nindent 4 }}
+spec:
+  scaleTargetRef: {name: sandbox-headroom}
+  minReplicaCount: 0
+  maxReplicaCount: 1
+  pollingInterval: {{ .pollingInterval }}
+  cooldownPeriod: {{ .cooldownPeriod }}
+  triggers:
+    {{- with $t.cron }}
+    {{- if .enabled }}
+    - type: cron
+      name: fixed-hours
+      metadata:
+        timezone: {{ required "headroom.triggers.cron.timezone is required" .timezone | quote }}
+        start: {{ required "headroom.triggers.cron.start is required" .start | quote }}
+        end: {{ required "headroom.triggers.cron.end is required" .end | quote }}
+        desiredReplicas: "1"
+    {{- end }}
+    {{- end }}
+    {{- with $t.history }}
+    {{- if .enabled }}
+    {{- $requests := required "headroom.triggers.history.requests is required" .requests }}
+    # One line per day back (offset = k days minus 30 min). Server down: a sleeping pod isn't woken by this trigger, a
+    # running one stays.
+    - type: prometheus
+      name: usual-hours-from-history
+      {{- if .tokenSecret.name }}
+      authenticationRef: {name: sandbox-headroom-history}
+      {{- end }}
+      metadata:
+        serverAddress: {{ required "headroom.triggers.history.serverAddress is required" .serverAddress }}
+        timeout: {{ .timeout }}
+        {{- if .tokenSecret.name }}
+        authModes: bearer
+        {{- end }}
+        threshold: "1"
+        activationThreshold: "0"
+        ignoreNullValues: "false"
+        query: |
+          clamp_max(floor((
+              {{- range $k := until (int .days) }}
+              {{ if $k }}+ {{ end }}(sum(increase({{ $requests }}[1h] offset {{ add 1410 (mul 1440 $k) }}m)) > bool 0 or vector(0))
+              {{- end }}
+          ) / {{ .minDays }}), 1)
+          {{- if .weekdaysOnly }}
+          * (day_of_week() > bool 0) * (day_of_week() < bool 6)
+          {{- end }}
+    {{- end }}
+    {{- end }}
+    {{- with $t.activity }}
+    {{- if .enabled }}
+    {{- $series := list }}
+    {{- if .openWebui }}
+    {{- $series = append $series `http_server_requests_total{http_status_code="200",http_route=~"/api/v1/tools/|/api/v1/configs/banners|/api/models|/api/v1/auths/update/timezone|/api/chat/completed"}` }}
+    {{- end }}
+    {{- if .o8Route }}
+    {{- $series = append $series (printf `envoy_cluster_upstream_rq_xx{envoy_cluster_name=~"httproute/%s/rule/[1-9]",envoy_response_code_class="2"}` .o8Route) }}
+    {{- end }}
+    {{- if not $series }}{{ fail "headroom.triggers.activity needs openWebui or o8Route" }}{{ end }}
+    # Per app: hits in 5 min + series born in the last 5 min (increase() misses their first hit). An empty answer is an
+    # error (keep replicas), not "nobody there".
+    - type: prometheus
+      name: person-active
+      metadata:
+        serverAddress: {{ .serverAddress }}
+        threshold: "1"
+        activationThreshold: "0"
+        ignoreNullValues: "false"
+        query: |
+          clamp_max(
+            {{- range $i, $s := $series }}
+            {{ if $i }}+ {{ end }}(sum(increase({{ $s }}[5m])) or vector(0))
+            + (count({{ $s }} unless {{ $s }} offset 5m) or vector(0))
+            {{- end }}
+            {{- if .openWebui }}
+            + (absent_over_time(webui_users_total[15m]) or vector(0))
+            {{- end }}
+          , 1)
+    {{- end }}
+    {{- end }}
+{{- end }}
+{{- end }}

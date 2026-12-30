@@ -72,3 +72,55 @@ gvisorInstaller:
       memory: 32Mi
     limits:
       memory: 128Mi
+
+# Spare room for sandboxes, so that a sandbox node is ready before someone needs it, and can go away when nobody is
+# there. A placeholder pod keeps room free; a real sandbox evicts it, and the pending placeholder makes the cluster's
+# node autoscaler start the next node. KEDA sets it to 1 while a trigger below is on, and to 0 after cooldownPeriod.
+#
+# Needs KEDA in the cluster (without its CRDs the whole sync fails) and a sandbox node pool that can scale to 0.
+# The placeholder runs where runtimeClasses.gvisor.scheduling says, also when that RuntimeClass is off. On GKE set that
+# block to the labels and taints of the GKE Sandbox pool.
+headroom:
+  enabled: false
+  # The room kept free. Sandboxes request 100m / 256Mi each on azure-dev2, so this is room for 3.
+  resources:
+    requests: {cpu: 300m, memory: 768Mi}
+    limits: {memory: 768Mi}
+  image: registry.k8s.io/pause:3.10
+  cooldownPeriod: 1800   # seconds without an active trigger before it sleeps
+  pollingInterval: 60    # seconds
+
+  # Use at least one trigger. Any active one keeps the placeholder at 1.
+  triggers:
+    # Fixed hours, e.g. {timezone: America/New_York, start: "30 7 * * 1-5", end: "0 19 * * 1-5"}
+    cron:
+      enabled: false
+      timezone: ""
+      start: ""
+      end: ""
+
+    # Usual hours, read from past use: on when, on at least minDays of the last `days` days, someone used the env within
+    # 30 min of this time of day.
+    history:
+      enabled: false
+      serverAddress: ""        # a Prometheus API that has `days` days of data, e.g. Grafana Cloud's
+      timeout: 10s
+      # Series that count use, a counter with its labels, e.g.
+      # nginx_ingress_controller_requests{cluster="x",ingress="private-ai-rag",method="POST",status=~"2.."}
+      requests: ""
+      days: 49
+      minDays: 4
+      weekdaysOnly: true       # Monday to Friday, UTC
+      # Secret in the release namespace with a bearer token for serverAddress. Not created here. Empty = no login.
+      tokenSecret: {name: "", key: token}
+
+    # A person is using Open WebUI or o8 right now, from the cluster's own Prometheus.
+    activity:
+      enabled: false
+      serverAddress: http://prometheus-prometheus.prometheus.svc:9090
+      # Open WebUI's own request metrics. Turn off when Open WebUI is removed: while its metrics are missing for 15 min
+      # the placeholder stays up.
+      openWebui: true
+      # o8, counted by Envoy: the o8 route of chart envoy-routing-owui-o8-switch (>= 0.2.0), as <namespace>/<route>.
+      # Every rule after rule/0 counts as a person. Empty = no o8. A wrong name counts 0 without an error.
+      o8Route: ""
